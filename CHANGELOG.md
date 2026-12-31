@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0
+
+### Changed
+* **Automatic Positioning by Space**: Toasts now open below the anchor whenever they fit there, and above only when the anchor is close to the bottom of the screen or to the open keyboard
+  - Previously any anchor below the center of the visible area showed its toast above, often covering the form fields over a button
+  - The space needed grows with the system text size
+  - `showAbove` still overrides the automatic choice
+
+### Added
+* **Bottom Inset**: New optional `bottomInsetOf` parameter in `showToast()` for screens with a navigation bar or another overlay at the bottom
+  - Classes that override `showToast()` need to add this parameter
+
 ## 0.3.3
 
 ### Fixed
