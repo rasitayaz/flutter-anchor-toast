@@ -74,7 +74,7 @@ The main controller class for managing toast displays.
 
 #### Methods
 
-- `showToast({required Widget toast, required Duration duration, double offset = 8.0, bool enableHapticFeedback = true, bool? showAbove})` - Shows a toast anchored to the registered context
+- `showToast({required Widget toast, required Duration duration, double offset = 8.0, bool enableHapticFeedback = true, bool? showAbove, double screenPadding = 16.0, double Function(BuildContext)? bottomInsetOf})` - Shows a toast anchored to the registered context
 - `dismiss()` - Manually dismisses the currently shown toast
 - `static dismissAll()` - Dismisses all currently active toasts from all controllers across the entire application
 - `dispose()` - Disposes the controller and cleans up resources
@@ -86,6 +86,8 @@ The main controller class for managing toast displays.
 - `offset` - Additional offset from the anchor (default: 8.0)
 - `enableHapticFeedback` - Whether to provide haptic feedback (default: true)
 - `showAbove` - Override automatic positioning: true for above, false for below, null for automatic (default: null)
+- `screenPadding` - Minimum padding from screen edges (default: 16.0)
+- `bottomInsetOf` - Height covered at the bottom of the screen, such as by a navigation bar, for automatic positioning (default: the bottom safe area)
 
 ### AnchorToast Widget
 
@@ -246,8 +248,9 @@ class _MyWidgetState extends State<MyWidget> {
 
 The package automatically calculates available space and chooses the optimal position using sophisticated logic:
 
-- **Center-based positioning**: If the anchor is below the vertical center of the screen, prefers showing above
-- **Space-based fallback**: If there's insufficient space below (< 100px) and more space above, shows above
+- **Below when it fits**: Shows below the anchor while there is comfortable space there (100px, growing with the text size), wherever the anchor is on the screen
+- **Above when it does not**: Shows above when the anchor is close to the bottom of the screen or to the open keyboard, and there is more space above
+- **Bars at the bottom**: Pass `bottomInsetOf` when a navigation bar covers the bottom of the screen, so toasts do not open behind it
 - **Horizontal centering**: Toasts are centered relative to the anchor widget
 - **Screen boundary handling**: Automatically adjusts horizontal position to keep toasts on screen
 - **Minimum padding**: Maintains 16px minimum padding from screen edges

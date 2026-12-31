@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,6 +8,9 @@ import 'package:flutter/services.dart';
 class AnchorToastController {
   static final Set<AnchorToastController> _activeControllers =
       <AnchorToastController>{};
+
+  // Room for a toast of about three lines and its offset
+  static const _comfortableSpace = 100.0;
 
   OverlayEntry? _overlayEntry;
   AnimationController? _animationController;
@@ -30,6 +35,7 @@ class AnchorToastController {
   /// [enableHapticFeedback] - Whether to provide haptic feedback (default: true)
   /// [showAbove] - Override automatic positioning: true for above, false for below, null for automatic
   /// [screenPadding] - Minimum padding from screen edges (default: 16.0)
+  /// [bottomInsetOf] - Height covered at the bottom of the screen, such as by a navigation bar, for automatic positioning (default: the bottom safe area)
   void showToast({
     required Widget toast,
     required Duration duration,
@@ -37,6 +43,7 @@ class AnchorToastController {
     bool enableHapticFeedback = true,
     bool? showAbove,
     double screenPadding = 16.0,
+    double Function(BuildContext anchorContext)? bottomInsetOf,
   }) {
     final anchorContext = _anchorContext;
     if (_isDisposed || anchorContext == null || !anchorContext.mounted) {
@@ -63,29 +70,19 @@ class AnchorToastController {
     final padding = MediaQuery.paddingOf(context);
     final viewInsets = MediaQuery.viewInsetsOf(context);
 
-    // Calculate available space considering both padding and view insets (keyboard, etc.)
+    final bottomInset = max(
+      viewInsets.bottom,
+      bottomInsetOf?.call(context) ?? padding.bottom,
+    );
     final availableSpaceBelow =
-        screenSize.height -
-        position.dy -
-        size.height -
-        padding.bottom -
-        viewInsets.bottom;
+        screenSize.height - position.dy - size.height - bottomInset;
     final availableSpaceAbove = position.dy - padding.top - viewInsets.top;
 
-    // Check if the anchor is below the vertical center of the visible screen area
-    final visibleHeight =
-        screenSize.height - viewInsets.top - viewInsets.bottom;
-    final visibleTop = viewInsets.top;
-    final anchorCenterY = position.dy + (size.height / 2);
-    final visibleCenterY = visibleTop + (visibleHeight / 2);
-    final anchorBelowCenter = anchorCenterY > visibleCenterY;
-
-    // Use preferred position if specified, otherwise use automatic positioning
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final shouldShowAbove =
         showAbove ??
-        (anchorBelowCenter ||
-            (availableSpaceBelow < 100 &&
-                availableSpaceAbove > availableSpaceBelow));
+        (availableSpaceBelow < _comfortableSpace * textScale &&
+            availableSpaceAbove > availableSpaceBelow);
 
     // Calculate the proper position using the unified positioning logic
     final adjustedPosition = _calculateToastPosition(
